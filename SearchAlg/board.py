@@ -34,4 +34,12 @@ class Board:
             ret += row + "\n"
 
         return ret
-            
+
+    def check_for_win(self, matrix):
+        ##todo
+        return True
+
+    def get_children(self, matrix):
+        ##todo
+        moves = [(0,1),(0,-1),(1,0),(-1,0)]
+        return [self.board]

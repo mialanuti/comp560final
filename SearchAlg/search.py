@@ -10,8 +10,31 @@ with open(puzzle_path, "r") as file:
     data = json.load(file)
 board = Board(data)
 
+## print initial board
 print(board.to_string())
 
-## solve
+## solve : initial strategy, DFS
+
+def dfs(board):
+
+    stack = []
+    visited = {}
+
+    stack.append(board.get_matrix())
+
+    while len(stack) != 0:
+        curr = stack.pop()
+
+        if curr not in visited:
+            visited.append(curr)
+            board.check_for_win(curr)
+
+            for child in board.getChildren(curr):
+                if child not in visited:
+                    stack.append(child)
+
+
 
 ## return solution
+print("\n Solution: \n\n")
+## todo print solution here
