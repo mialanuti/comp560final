@@ -23,6 +23,14 @@ class Board:
             matrix[endx][endy] = i+1
         return matrix
 
+    def get_tuple(self, matrix=None):
+        if matrix is None:
+            matrix = self.get_matrix()
+        columns = []
+        for column in matrix:
+            columns.append(tuple(column))
+        return tuple(columns)
+
     def to_string(self):
         matrix = self.get_matrix()
         ret = self.description + "\n\n"
@@ -35,11 +43,47 @@ class Board:
 
         return ret
 
-    def check_for_win(self, matrix):
-        ##todo
+    def check_for_win(self, state):
+        moves = [(0,1),(0,-1),(1,0),(-1,0)]
+
+        for i in range(self.width):
+            for j in range(self.height):
+                if state[i][j] == '.':
+                    return False
+
+        for c in range(self.count):
+            color = c+1
+            startx = self.data[c][0][0]
+            starty = self.data[c][0][1]
+            endx = self.data[c][1][0]
+            endy = self.data[c][1][1]
+
+            total = 0
+            for i in range(self.width):
+                for j in range(self.height):
+                    if state[i][j] == color:
+                        total += 1
+
+            seen = set()
+            seen.add((startx, starty))
+            queue = [(startx, starty)]
+            while len(queue) != 0:
+                x, y = queue.pop()
+                for dx, dy in moves:
+                    nx = x + dx
+                    ny = y + dy
+                    if nx < 0 or ny < 0 or nx >= self.width or ny >= self.height:
+                        continue
+                    if state[nx][ny] == color and (nx, ny) not in seen:
+                        seen.add((nx, ny))
+                        queue.append((nx, ny))
+
+            if (endx, endy) not in seen or len(seen) != total:
+                return False
+
         return True
 
-    def get_children(self, matrix):
+    def get_children(self, state):
         ##todo
         moves = [(0,1),(0,-1),(1,0),(-1,0)]
-        return [self.board]
+        return []

@@ -18,23 +18,33 @@ print(board.to_string())
 def dfs(board):
 
     stack = []
-    visited = {}
+    visited = set()
 
-    stack.append(board.get_matrix())
+    stack.append(board.get_tuple())
 
     while len(stack) != 0:
         curr = stack.pop()
 
         if curr not in visited:
-            visited.append(curr)
-            board.check_for_win(curr)
+            visited.add(curr)
+            if board.check_for_win(curr):
+                return curr
 
-            for child in board.getChildren(curr):
+            for child in board.get_children(curr):
                 if child not in visited:
                     stack.append(child)
 
+    return None
 
+solution = dfs(board)
 
 ## return solution
 print("\n Solution: \n\n")
-## todo print solution here
+if solution is None:
+    print("no solution found")
+else:
+    for j in range(board.height):
+        row = ""
+        for i in range(board.width):
+            row += str(solution[i][j]) + " "
+        print(row)
