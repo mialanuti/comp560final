@@ -1,9 +1,10 @@
 from board import Board
 import json
 from pathlib import Path
+import time
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "mania_6x6.json"
+puzzle_path = PROJECT_ROOT / "puzzles" / "test_3x3.json"
 
 ## load board
 with open(puzzle_path, "r") as file:
@@ -13,26 +14,41 @@ board = Board(data)
 ## print initial board
 print(board.to_string())
 
-## solve : initial strategy, DFS
+## solve : initial strategy, DFS. returns a tuple that is the solution state or None.
 
 def dfs(board):
 
     stack = []
     visited = set()
+    states_explored = 0
+    start_time = time.time()
 
-    stack.append(board.get_tuple())
+    ##todo we don't actually need og starting points here bc theyre in board
+    ##stack will have:tuple, depth, og starting points, flow starting points
+    stack.append((board.get_tuple(),0,board.get_data()))
 
     while len(stack) != 0:
         curr = stack.pop()
 
-        if curr not in visited:
-            visited.add(curr)
+        if curr[0] not in visited:
+            states_explored += 1
+
+            if states_explored % 10000 == 0:
+                print("States explored:", states_explored)
+                print("Time:", round(time.time() - start_time, 2))
+            
+            visited.add(curr[0])
             if board.check_for_win(curr):
+                print("Total states:", states_explored)
+                print("Runtime:", time.time() - start_time)
                 return curr
 
             for child in board.get_children(curr):
-                if child not in visited:
+                if child[0] not in visited:
                     stack.append(child)
+
+    print("Total states:", states_explored)
+    print("Runtime:", time.time() - start_time)
 
     return None
 
@@ -43,8 +59,4 @@ print("\n Solution: \n\n")
 if solution is None:
     print("no solution found")
 else:
-    for j in range(board.height):
-        row = ""
-        for i in range(board.width):
-            row += str(solution[i][j]) + " "
-        print(row)
+    print(board.to_string(solution[0]))
