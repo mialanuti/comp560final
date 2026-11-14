@@ -59,6 +59,7 @@ class Board:
         return ret
 
     def check_for_win(self, state):
+
         moves = [(0,1),(0,-1),(1,0),(-1,0)]
         
         if(state[1] != (self.width * self.height - (self.count * 2))):
@@ -70,7 +71,7 @@ class Board:
             #need to check adjaceny instead tho
             this = False
 
-            for j in moves:
+            for j in range(len(moves)):
                 fx = flows[i][0][0] + moves[j][0]
                 fy = flows[i][0][1] + moves[j][1]
                 #check boundaries
@@ -78,6 +79,7 @@ class Board:
                     #check if first flow makes this move if it's at second flow (bc all moves don't need to also check other way)
                     if ((fx == flows[i][1][0]) and (fy == flows[i][1][1])):
                         this = True
+                        state[3].add(i)
             
             if not this:
                 return False
@@ -137,22 +139,23 @@ class Board:
         kids = []
 
         for i in range(self.count):
-            #for each color, check both its flow endpoints, see if they can travel a valid direction, and if so, add to kids
-            for k in range(2):
-                for j in range(4):
-                    nx = state[2][i][k][0] + moves[j][0]
-                    ny = state[2][i][k][1] + moves[j][1]
-                    #check boundaries
-                    if 0 <= nx and nx < self.width and 0 <= ny and ny < self.height:
-                        if state[0][nx][ny] == '.' :
-                            #valid move
-                            #todo make new state, just that square is switched to i+1
-                            new = self.set_cell(state[0], nx, ny, (i+1))
+            if i not in state[3]:
+                #for each color, check both its flow endpoints, see if they can travel a valid direction, and if so, add to kids
+                for k in range(2):
+                    for j in range(4):
+                        nx = state[2][i][k][0] + moves[j][0]
+                        ny = state[2][i][k][1] + moves[j][1]
+                        #check boundaries
+                        if 0 <= nx and nx < self.width and 0 <= ny and ny < self.height:
+                            if state[0][nx][ny] == '.' :
+                                #valid move
+                                #todo make new state, just that square is switched to i+1
+                                new = self.set_cell(state[0], nx, ny, (i+1))
 
-                            #edit flow, same flow but [i][k] = [og+moves][og+moves]
-                            newflow = copy.deepcopy(state[2])
-                            newflow[i][k][0] = nx
-                            newflow[i][k][1] = ny
-                            kids.append((new, state[1]+1, newflow))
+                                #edit flow, same flow but [i][k] = [og+moves][og+moves]
+                                newflow = copy.deepcopy(state[2])
+                                newflow[i][k][0] = nx
+                                newflow[i][k][1] = ny
+                                kids.append((new, state[1]+1, newflow, state[3].copy()))
 
         return kids

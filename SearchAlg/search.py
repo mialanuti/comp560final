@@ -3,8 +3,11 @@ import json
 from pathlib import Path
 import time
 
+print("Booting up Flow Free solver... ")
+
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-puzzle_path = PROJECT_ROOT / "puzzles" / "test_3x3.json"
+puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "classic_5x5.json"
 
 ## load board
 with open(puzzle_path, "r") as file:
@@ -24,8 +27,8 @@ def dfs(board):
     start_time = time.time()
 
     ##todo we don't actually need og starting points here bc theyre in board
-    ##stack will have:tuple, depth, og starting points, flow starting points
-    stack.append((board.get_tuple(),0,board.get_data()))
+    ##stack will have:tuple, depth, og starting points, flow starting points, completed flows set
+    stack.append((board.get_tuple(),0,board.get_data(),set()))
 
     while len(stack) != 0:
         curr = stack.pop()
