@@ -59,19 +59,29 @@ class Board:
         return ret
 
     def check_for_win(self, state):
+        moves = [(0,1),(0,-1),(1,0),(-1,0)]
+        
         if(state[1] != (self.width * self.height - (self.count * 2))):
             return False
         flows = state[2]
-        initial = self.data
         for i in range(self.count):
             #win if flow0 xy = flow1 xy or flow0xy = initial1xy or flow1xy = initial0xy
             #loss if flow0 xy != flow1 xy and flow0xy != initial1xy and flow1xy != initial0xy
-            #need to check adjaceny instead
+            #need to check adjaceny instead tho
+            this = False
 
-            if ((flows[i][0][0] != flows[i][1][0]) or (flows[i][0][1] != flows[i][1][1])):
-                if  ((flows[i][0][0] != initial[i][1][0]) or (flows[i][0][1] != initial[i][1][1])):
-                    if ((initial[i][0][0] != flows[i][1][0]) or (initial[i][0][1] != flows[i][1][1])):
-                        return False
+            for j in moves:
+                fx = flows[i][0][0] + moves[j][0]
+                fy = flows[i][0][1] + moves[j][1]
+                #check boundaries
+                if (0 <= fx and fx < self.width and 0<=fy and fy<self.height):
+                    #check if first flow makes this move if it's at second flow (bc all moves don't need to also check other way)
+                    if ((fx == flows[i][1][0]) and (fy == flows[i][1][1])):
+                        this = True
+            
+            if not this:
+                return False
+            
         return True
 
     # def check_for_win_og(self, state):
