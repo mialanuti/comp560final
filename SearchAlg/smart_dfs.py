@@ -17,7 +17,73 @@ board = Board(data)
 ## print initial board
 print(board.to_string())
 
-## solve : initial strategy, DFS. returns a tuple that is the solution state or None.
+## solve : DFS. returns a tuple that is the solution state or None.
+
+##todo
+def skip_perimeter_connections(state):
+    matrix = [list(row) for row in state]
+    perims = []
+
+    #0 for non, 1 for wall
+    for i in len(matrix):
+        col = []
+        for j in len(matrix[i]):
+            if(matrix[i][j] in state[3]):
+                col.append(1)
+            else:
+                col.append(0)
+        perims.append(col)
+
+    # go around perimeter once each direction starting , dragging an endpoint until it hits obstacle or its other endpoint
+        # if other endpoint, then record that, continue
+        # start in upper right, however remember there might not be an upper right
+    # add the matched endpoints according to the below rules
+    # the only case where theres two options is if the same endpoint is the only two on the perimeter
+    
+    x=0
+    y=0
+
+    while(perims[x][y]==1):
+        x+=1
+        y+=1
+
+    first = True
+    # the only case where theres two options is if the same endpoint is the only two on the perimeter
+    only = True
+    dir = [[1,0],[0,-1],[-1,0],[0,1]]
+    curr = matrix[x][y]
+    i = 0
+
+    #travel clockwise
+    while((x != 0 and y != 0) or first):
+        first = False
+
+        x += dir[i][0]
+        y += dir[i][1]
+
+        if(perims[x][y] == 1):
+            x -= dir[i][0]
+            y -= dir[i][1]
+
+            i += 1
+            if(i == 4): i = 0
+        if(matrix[x][y] != '.'):
+            if(x == state[2][curr-1][0][0] and y == state[2][curr-1][0][1]) or (x == state[2][curr-1][1][0] and y == state[2][curr-1][1][1]):
+                #matches the endpoint
+                 # todo if only match so far, keep going around see if you get back to it, if so no perimeter can be changed unless one point one away from corner in which case do that direction, return state[0]
+                    
+                # todo work backwords making them == curr and updating perims accordingly
+                
+                curr = '.'
+            else:
+                if(x == state[2][matrix[x][y]-1][0][0] and y == state[2][matrix[x][y]-1][0][1]) or (x == state[2][matrix[x][y]-1][1][0] and y == state[2][matrix[x][y]-1][1][1]):
+                    #checks if its an endpoint
+                    curr = matrix[x][y]
+                else:
+                    curr = '.'
+    
+    # convert final back to tuple
+    return board.get_tuple(matrix)
 
 def dfs(board):
 
@@ -26,8 +92,7 @@ def dfs(board):
     states_explored = 0
     start_time = time.time()
 
-    ##todo we don't actually need og starting points here bc theyre in board
-    ##stack will have:tuple, depth, og starting points, flow starting points, completed flows set
+    ##stack will have:tuple, depth, flow starting points, completed flows set
     stack.append((board.get_tuple(),0,board.get_data(),set()))
 
     while len(stack) != 0:
@@ -46,7 +111,7 @@ def dfs(board):
                 print("Runtime:", time.time() - start_time)
                 return curr
 
-            for child in board.get_children(curr):
+            for child in board.get_children(skip_perimeter_connections(curr)):
                 if child[0] not in visited:
                     stack.append(child)
 

@@ -133,6 +133,7 @@ class Board:
         return grid[:r] + (new_row,) + grid[r + 1:]
 
     #time complexity NOT great i fear
+    #need to make optimized version, that sorts by most optimal move
     def get_children(self, state):
         ##todo
         moves = [(0,1),(0,-1),(1,0),(-1,0)]
@@ -149,7 +150,6 @@ class Board:
                         if 0 <= nx and nx < self.width and 0 <= ny and ny < self.height:
                             if state[0][nx][ny] == '.' :
                                 #valid move
-                                #todo make new state, just that square is switched to i+1
                                 new = self.set_cell(state[0], nx, ny, (i+1))
 
                                 #edit flow, same flow but [i][k] = [og+moves][og+moves]
