@@ -159,3 +159,36 @@ class Board:
                                 kids.append((new, state[1]+1, newflow, state[3].copy()))
 
         return kids
+
+    def count_options(self, grid, flows, i):
+        moves = [(0,1),(0,-1),(1,0),(-1,0)]
+        options = 0
+        for k in range(2):
+            x, y = flows[i][k]
+            for dx, dy in moves:
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < self.width and 0 <= ny < self.height and grid[nx][ny] == '.':
+                    options += 1
+        return options
+
+
+    def score(self, child, i):
+        grid, depth, flows, done = child
+        # if the move connects the dots => given highest score +inf
+        if i in done:
+            return float('inf')
+        (ax, ay), (bx, by) = flows[i]
+        dist = abs(ax - bx) + abs(ay - by)
+        options = self.count_options(grid, flows, i)
+        # calculate cost with manhattan distance + number of options of available
+        # sign reversed so that lowest cost = first to get popped off the stack
+        return -(self.W_DIST * dist + self.W_MOVES * options)
+
+
+    def get_smart_children(self, state):
+        moves = [(0,1),(0,-1),(1,0),(-1,0)]
+        smart_kids = []
+
+        
+
+        
