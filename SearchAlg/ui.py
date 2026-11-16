@@ -1,16 +1,18 @@
 import sys
 import json
+import time
 from pathlib import Path
 import pygame
 from board import Board
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PUZZLE_DIR = PROJECT_ROOT / "puzzles"
+CUSTOM_DIR = PUZZLE_DIR / "custom"
 
-WINDOW_WIDTH = 640
-BOARD_SIZE = 600
+WINDOW_WIDTH = 600
+BOARD_SIZE = 560
 TOP = 70
-BOTTOM = 90
+BOTTOM = 130
 WINDOW_HEIGHT = TOP + BOARD_SIZE + BOTTOM
 
 BACKGROUND = (20, 20, 24)
@@ -29,7 +31,13 @@ COLORS = [
 ## nodes expanded per second while the solver animates
 SPEEDS = [1, 3, 10, 30, 100, 300, 1000, 5000]
 
+MIN_SIZE = 2
+MAX_SIZE = 14
+
 moves = [(0,1),(0,-1),(1,0),(-1,0)]
+
+PLAY_HELP = "draw paths with the mouse, or press solve"
+EDIT_HELP = "click two cells to place a pair, click a dot to remove its pair"
 
 
 ## load puzzles
@@ -57,6 +65,10 @@ def empty_paths(board):
 
 def color_of(color):
     return COLORS[(color-1) % len(COLORS)]
+
+def has_smart(board):
+    ## get_smart_children is only on the branches that have it
+    return hasattr(board, "get_smart_children")
 
 
 ## manual play
@@ -131,10 +143,86 @@ def mouse_drag(board, terminals, paths, drawing, cell):
     path.append(cell)
 
 
+## puzzle editor
+
+def edit_click(pairs, cell):
+    ## pairs is a list of [dot, dot] and the last one can have only one dot so far
+    for k in range(len(pairs)):
+        if cell in pairs[k]:
+            pairs.pop(k)
+            return
+    if len(pairs) > 0 and len(pairs[-1]) == 1:
+        pairs[-1].append(cell)
+    else:
+        pairs.append([cell])
+
+def resize_pairs(pairs, width, height):
+    kept = []
+    for pair in pairs:
+        inside = True
+        for x, y in pair:
+            if x >= width or y >= height:
+                inside = False
+        if inside:
+            kept.append(pair)
+    return kept
+
+def pairs_to_data(pairs, width, height, description):
+    data = []
+    for pair in pairs:
+        data.append([[pair[0][0], pair[0][1]], [pair[1][0], pair[1][1]]])
+    return {"description": description, "count": len(data), "width": width, "height": height, "data": data}
+
+def edit_problem(pairs):
+    if len(pairs) == 0:
+        return "place at least one pair of dots"
+    if len(pairs[-1]) == 1:
+        return "the last dot needs a partner"
+    return None
+
+def edit_board(pairs, width, height):
+    ## a board just for drawing the editor, the last dot may not have a partner yet
+    data = []
+    for pair in pairs:
+        if len(pair) == 2:
+            data.append([[pair[0][0], pair[0][1]], [pair[1][0], pair[1][1]]])
+        else:
+            data.append([[pair[0][0], pair[0][1]], [pair[0][0], pair[0][1]]])
+    return Board({"description": "new puzzle " + str(width) + "x" + str(height), "count": len(data), "width": width, "height": height, "data": data})
+
+def save_puzzle(data):
+    CUSTOM_DIR.mkdir(parents=True, exist_ok=True)
+    n = 1
+    path = CUSTOM_DIR / ("custom_" + str(data["width"]) + "x" + str(data["height"]) + "_" + str(n) + ".json")
+    while path.exists():
+        n += 1
+        path = CUSTOM_DIR / ("custom_" + str(data["width"]) + "x" + str(data["height"]) + "_" + str(n) + ".json")
+    ## same layout as the other puzzle files
+    rows = []
+    for pair in data["data"]:
+        rows.append("        [[" + str(pair[0][0]) + "," + str(pair[0][1]) + "],[" + str(pair[1][0]) + "," + str(pair[1][1]) + "]]")
+    text = "{\n"
+    text += '    "description"   : ' + json.dumps(data["description"]) + ",\n"
+    text += '    "count"  : ' + str(data["count"]) + ",\n"
+    text += '    "width"  : ' + str(data["width"]) + ",\n"
+    text += '    "height" : ' + str(data["height"]) + ",\n"
+    text += '    "data" : [\n' + ",\n".join(rows) + "\n    ]\n\n}"
+    with open(path, "w") as file:
+        file.write(text)
+    return path
+
+
 ## solver
 
-def dfs_steps(board):
-    ## same dfs as search.py but yields every state so the ui can draw it
+def get_state_key(state):
+    ## same as smart_dfs: two states can share a grid but have different ends or finished colors
+    flows = []
+    for flow in state[2]:
+        flows.append((tuple(flow[0]), tuple(flow[1])))
+    return (state[0], tuple(flows), frozenset(state[3]))
+
+def dfs_steps(board, smart):
+    ## same dfs as search.py / smart_dfs.py but yields every state so the ui can draw it
     ## state is (tuple, cells filled in, flow endpoints, completed flows set)
     stack = []
     visited = set()
@@ -144,17 +232,22 @@ def dfs_steps(board):
 
     while len(stack) != 0:
         curr = stack.pop()
+        key = get_state_key(curr)
 
-        if curr[0] not in visited:
-            visited.add(curr[0])
+        if key not in visited:
+            visited.add(key)
             nodes += 1
             if board.check_for_win(curr):
                 yield curr, nodes, "solved"
                 return
             yield curr, nodes, "searching"
 
-            for child in board.get_children(curr):
-                if child[0] not in visited:
+            if smart:
+                children = board.get_smart_children(curr)
+            else:
+                children = board.get_children(curr)
+            for child in children:
+                if get_state_key(child) not in visited:
                     stack.append(child)
 
     yield None, nodes, "no solution found"
@@ -174,9 +267,11 @@ def cell_center(layout, cell):
 
 def cell_at(board, layout, pos):
     size, left, top = layout
+    if pos[0] < left or pos[1] < top:
+        return None
     x = (pos[0] - left) // size
     y = (pos[1] - top) // size
-    if x < 0 or y < 0 or x >= board.width or y >= board.height:
+    if x >= board.width or y >= board.height:
         return None
     return (x, y)
 
@@ -224,24 +319,40 @@ def draw_board(screen, board, layout, matrix, links, terminals):
     for cell in terminals:
         pygame.draw.circle(screen, color_of(terminals[cell]), cell_center(layout, cell), int(size * 0.38))
 
-def get_buttons(solving, paused):
+def make_buttons(rows):
+    buttons = []
+    gap = 10
+    y = TOP + BOARD_SIZE + 15
+    for row in rows:
+        width = (WINDOW_WIDTH - gap * (len(row) + 1)) // len(row)
+        for k in range(len(row)):
+            label, action = row[k]
+            rect = pygame.Rect(gap + k * (width + gap), y, width, 44)
+            buttons.append((rect, label, action))
+        y += 54
+    return buttons
+
+def get_buttons(mode, solving, paused, smart):
+    if mode == "edit":
+        return make_buttons([
+            [("width -", "w-"), ("width +", "w+"), ("height -", "h-"), ("height +", "h+")],
+            [("clear", "clear"), ("save", "save"), ("play", "play")]
+        ])
+
     if not solving:
         solve_label = "solve"
     elif paused:
         solve_label = "resume"
     else:
         solve_label = "pause"
-    labels = ["reset", solve_label, "slower", "faster", "next"]
-    actions = ["reset", "solve", "slower", "faster", "next"]
-
-    buttons = []
-    gap = 10
-    width = (WINDOW_WIDTH - gap * (len(labels) + 1)) // len(labels)
-    y = TOP + BOARD_SIZE + 20
-    for k in range(len(labels)):
-        rect = pygame.Rect(gap + k * (width + gap), y, width, 44)
-        buttons.append((rect, labels[k], actions[k]))
-    return buttons
+    if smart:
+        solver_label = "solver: smart"
+    else:
+        solver_label = "solver: naive"
+    return make_buttons([
+        [("reset", "reset"), (solve_label, "solve"), ("slower", "slower"), ("faster", "faster")],
+        [("next puzzle", "next"), (solver_label, "solver"), ("new puzzle", "new")]
+    ])
 
 def draw_buttons(screen, font, buttons):
     mouse = pygame.mouse.get_pos()
@@ -253,10 +364,8 @@ def draw_buttons(screen, font, buttons):
         text = font.render(label, True, TEXT)
         screen.blit(text, text.get_rect(center=rect.center))
 
-def draw_text(screen, font, small_font, board, status, speed):
-    title = font.render(board.description, True, TEXT)
-    screen.blit(title, (20, 12))
-    line = status + "     speed: " + str(SPEEDS[speed]) + " nodes/s"
+def draw_text(screen, font, small_font, title, line):
+    screen.blit(font.render(title, True, TEXT), (20, 12))
     screen.blit(small_font.render(line, True, DIM_TEXT), (20, 42))
 
 
@@ -286,18 +395,32 @@ def main():
     layout = get_layout(board)
     paths = empty_paths(board)
     drawing = None
-    status = "draw paths with the mouse, or press solve"
+    status = PLAY_HELP
 
+    mode = "play"
+    pairs = []
+    edit_width = board.width
+    edit_height = board.height
+
+    smart = has_smart(board)
     solver = None
     solver_state = None
     paused = False
     speed = 3
     steps = 0.0
+    nodes = 0
+    solve_time = 0.0
+    result = "searching"
 
     running = True
     while running:
         dt = clock.tick(60) / 1000
-        buttons = get_buttons(solver is not None, paused)
+        if mode == "edit":
+            shown = edit_board(pairs, edit_width, edit_height)
+        else:
+            shown = board
+        shown_layout = get_layout(shown)
+        buttons = get_buttons(mode, solver is not None, paused, smart)
 
         action = None
         for event in pygame.event.get():
@@ -305,25 +428,33 @@ def main():
                 running = False
 
             elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_r:
-                    action = "reset"
-                elif event.key == pygame.K_s or event.key == pygame.K_SPACE:
-                    action = "solve"
-                elif event.key == pygame.K_MINUS:
-                    action = "slower"
-                elif event.key == pygame.K_EQUALS or event.key == pygame.K_PLUS:
-                    action = "faster"
-                elif event.key == pygame.K_n:
-                    action = "next"
-                elif event.key == pygame.K_ESCAPE:
+                if event.key == pygame.K_ESCAPE:
                     running = False
+                elif mode == "play":
+                    if event.key == pygame.K_r:
+                        action = "reset"
+                    elif event.key == pygame.K_s or event.key == pygame.K_SPACE:
+                        action = "solve"
+                    elif event.key == pygame.K_MINUS:
+                        action = "slower"
+                    elif event.key == pygame.K_EQUALS or event.key == pygame.K_PLUS:
+                        action = "faster"
+                    elif event.key == pygame.K_n:
+                        action = "next"
+                    elif event.key == pygame.K_m:
+                        action = "solver"
+                    elif event.key == pygame.K_e:
+                        action = "new"
 
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 for rect, label, button_action in buttons:
                     if rect.collidepoint(event.pos):
                         action = button_action
-                cell = cell_at(board, layout, event.pos)
-                if cell is not None and solver is None:
+                cell = cell_at(shown, shown_layout, event.pos)
+                if cell is not None and mode == "edit":
+                    edit_click(pairs, cell)
+                    status = EDIT_HELP
+                elif cell is not None and solver is None:
                     if solver_state is not None:
                         solver_state = None
                         paths = empty_paths(board)
@@ -340,33 +471,85 @@ def main():
                     if check_manual_win(board, paths):
                         status = "solved!"
                     else:
-                        status = "draw paths with the mouse, or press solve"
+                        status = PLAY_HELP
 
-        ## buttons and keys
+        ## play mode buttons and keys
+        new_board = None
         if action == "reset":
             paths = empty_paths(board)
             solver = None
             solver_state = None
             paused = False
-            status = "draw paths with the mouse, or press solve"
+            status = PLAY_HELP
         elif action == "solve":
             if solver is None:
                 paths = empty_paths(board)
                 drawing = None
-                solver = dfs_steps(board)
+                solver = dfs_steps(board, smart)
                 solver_state = board.get_tuple(board.get_matrix())
                 paused = False
                 steps = 0.0
-                status = "dfs: 0 nodes expanded"
+                nodes = 0
+                solve_time = 0.0
             else:
                 paused = not paused
         elif action == "slower":
             speed = max(0, speed - 1)
         elif action == "faster":
             speed = min(len(SPEEDS) - 1, speed + 1)
+        elif action == "solver":
+            if solver is not None:
+                status = "stop the solver before switching (reset)"
+            elif not has_smart(board):
+                status = "this branch has no get_smart_children yet"
+            else:
+                smart = not smart
         elif action == "next":
             puzzle_index = (puzzle_index + 1) % len(puzzles)
-            board = load_board(puzzles[puzzle_index])
+            new_board = load_board(puzzles[puzzle_index])
+        elif action == "new":
+            mode = "edit"
+            pairs = []
+            edit_width = board.width
+            edit_height = board.height
+            solver = None
+            solver_state = None
+            drawing = None
+            status = EDIT_HELP
+
+        ## edit mode buttons
+        elif action == "w-" or action == "w+" or action == "h-" or action == "h+":
+            if action == "w-":
+                edit_width = max(MIN_SIZE, edit_width - 1)
+            elif action == "w+":
+                edit_width = min(MAX_SIZE, edit_width + 1)
+            elif action == "h-":
+                edit_height = max(MIN_SIZE, edit_height - 1)
+            else:
+                edit_height = min(MAX_SIZE, edit_height + 1)
+            pairs = resize_pairs(pairs, edit_width, edit_height)
+        elif action == "clear":
+            pairs = []
+            status = EDIT_HELP
+        elif action == "save" or action == "play":
+            problem = edit_problem(pairs)
+            if problem is not None:
+                status = problem
+            else:
+                description = "custom " + str(edit_width) + "x" + str(edit_height)
+                data = pairs_to_data(pairs, edit_width, edit_height, description)
+                if action == "save":
+                    path = save_puzzle(data)
+                    puzzles.append(path)
+                    puzzle_index = len(puzzles) - 1
+                    status = "saved to puzzles/custom/" + path.name
+                else:
+                    status = PLAY_HELP
+                new_board = Board(data)
+                mode = "play"
+
+        if new_board is not None:
+            board = new_board
             terminals = get_terminals(board)
             layout = get_layout(board)
             paths = empty_paths(board)
@@ -374,30 +557,53 @@ def main():
             solver = None
             solver_state = None
             paused = False
-            status = "draw paths with the mouse, or press solve"
+            if action == "next":
+                status = PLAY_HELP
 
         ## step the solver
         if solver is not None and not paused:
             steps += SPEEDS[speed] * dt
             while steps >= 1 and solver is not None:
                 steps -= 1
+                start = time.perf_counter()
                 state, nodes, result = next(solver)
+                solve_time += time.perf_counter() - start
                 if state is not None:
                     solver_state = state[0]
-                if result == "searching":
-                    status = "dfs: " + str(nodes) + " nodes expanded"
-                else:
-                    status = "dfs " + result + " (" + str(nodes) + " nodes expanded)"
+                if result == "no solution found":
+                    ## don't leave the last dead end on screen, it looks like an answer
+                    solver_state = board.get_tuple(board.get_matrix())
+                if result != "searching":
                     solver = None
+
+        ## text
+        if mode == "edit":
+            title = shown.description
+            line = status
+        else:
+            title = board.description
+            if solver is not None or solver_state is not None:
+                if smart:
+                    name = "smart dfs"
+                else:
+                    name = "naive dfs"
+                if solver is not None:
+                    result = "searching"
+                line = name + " " + result + ": " + str(nodes) + " nodes, " + str(round(solve_time, 2)) + "s"
+                line += "   speed: " + str(SPEEDS[speed]) + " nodes/s"
+            else:
+                line = status
 
         ## draw
         screen.fill(BACKGROUND)
-        if solver_state is not None:
+        if mode == "edit":
+            draw_board(screen, shown, shown_layout, shown.get_matrix(), [], get_terminals(shown))
+        elif solver_state is not None:
             draw_board(screen, board, layout, solver_state, grid_links(board, solver_state), terminals)
         else:
             draw_board(screen, board, layout, paths_to_matrix(board, paths), path_links(paths), terminals)
-        draw_text(screen, font, small_font, board, status, speed)
-        draw_buttons(screen, font, get_buttons(solver is not None, paused))
+        draw_text(screen, font, small_font, title, line)
+        draw_buttons(screen, font, get_buttons(mode, solver is not None, paused, smart))
         pygame.display.flip()
 
     pygame.quit()
