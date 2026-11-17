@@ -9,7 +9,7 @@ print("Booting up Flow Free solver... ")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "classic_5x5.json"
-# puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "mania_6x6.json"
+puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "mania_6x6.json"
 # puzzle_path = PROJECT_ROOT / "puzzles" / "test_3x3.json"
 
 
@@ -285,8 +285,8 @@ def dfs(board):
 
             # not calling skip_perimeter_connections anymore, it can fill in paths that aren't in the real solution
             # (smallest case is a 3x3) and then the puzzle can't be solved. could still use the perimeter idea to order moves
-            # currper = skip_perimeter_connections(curr)
-            currper = curr
+            currper = skip_perimeter_connections(curr)
+            #currper = curr
 
             if board.check_for_win(currper):
                 print("Total states:", states_explored)
