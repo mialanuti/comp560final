@@ -160,6 +160,7 @@ class Board:
 
         return kids
 
+    # helper functions for get smart children
     def count_options(self, grid, flows, i):
         moves = [(0,1),(0,-1),(1,0),(-1,0)]
         options = 0
@@ -185,10 +186,41 @@ class Board:
         return -(self.W_DIST * dist + self.W_MOVES * options)
 
 
+
     def get_smart_children(self, state):
         moves = [(0,1),(0,-1),(1,0),(-1,0)]
         smart_kids = []
 
-        
+        for i in range(self.count):
+            if i in state[3]:
+                continue                            
+            for k in range(2):
+                for dx, dy in moves:
+                    nx = state[2][i][k][0] + dx
+                    ny = state[2][i][k][1] + dy
+                    if not (0 <= nx < self.width and 0 <= ny < self.height):
+                        continue                          
+                    if state[0][nx][ny] != '.':
+                        continue                    
+
+                    new = self.set_cell(state[0], nx, ny, i + 1)
+                    newflow = copy.deepcopy(state[2])
+                    newflow[i][k][0] = nx
+                    newflow[i][k][1] = ny
+
+                    done = state[3].copy()
+                    (ax, ay), (bx, by) = newflow[i]
+                    if abs(ax - bx) + abs(ay - by) == 1:
+                        done.add(i)                     
+                    elif self.count_options(new, newflow, i) == 0:
+                        continue                     
+
+                    child = (new, state[1] + 1, newflow, done)
+                    smart_kids.append((self.score(child, i), child))
+
+        smart_kids.sort(key=lambda pair: pair[0])         
+        return smart_kids
+
+
 
         

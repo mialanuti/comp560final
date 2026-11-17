@@ -1,0 +1,12 @@
+{
+    "description"   : "Custom 3x3, Level 7 - row and two Ls (rotate 90 clockwise)",
+    "count"  : 3,
+    "width"  : 3,
+    "height" : 3,
+    "data" : [
+        [[2,0],[2,2]],
+        [[1,0],[0,1]],
+        [[1,1],[0,2]]
+    ]
+
+}

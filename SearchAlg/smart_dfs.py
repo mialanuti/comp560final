@@ -9,7 +9,8 @@ print("Booting up Flow Free solver... ")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "classic_5x5.json"
-puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "mania_6x6.json"
+# puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "mania_6x6.json"
+puzzle_path = PROJECT_ROOT / "puzzles" / "3x3" / "test_3x3_2"
 # puzzle_path = PROJECT_ROOT / "puzzles" / "test_3x3.json"
 
 

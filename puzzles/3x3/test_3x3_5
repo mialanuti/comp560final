@@ -1,0 +1,12 @@
+{
+    "description"   : "Custom 3x3, Level 5 - row and two Ls (mirror left-right)",
+    "count"  : 3,
+    "width"  : 3,
+    "height" : 3,
+    "data" : [
+        [[2,0],[0,0]],
+        [[2,1],[1,2]],
+        [[1,1],[0,2]]
+    ]
+
+}

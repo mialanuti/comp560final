@@ -1,0 +1,11 @@
+{
+    "description"   : "Custom 3x3, Level 9 - hook and U (rotate 180)",
+    "count"  : 2,
+    "width"  : 3,
+    "height" : 3,
+    "data" : [
+        [[2,2],[1,1]],
+        [[0,2],[2,1]]
+    ]
+
+}

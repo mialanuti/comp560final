@@ -1,0 +1,11 @@
+{
+    "description"   : "Custom 3x3, Level 8 - hook and U (mirror left-right)",
+    "count"  : 2,
+    "width"  : 3,
+    "height" : 3,
+    "data" : [
+        [[2,0],[1,1]],
+        [[0,0],[2,1]]
+    ]
+
+}
