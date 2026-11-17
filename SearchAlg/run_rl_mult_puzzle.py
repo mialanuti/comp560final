@@ -96,9 +96,18 @@ def main():
     print(f'Learned move-feature values: {len(agent.q)}')
     print(f'Training runtime: {train_seconds:.3f} sec')
 
-    greedy_won, moves, path = agent.evaluate_greedy(args.max_steps, return_path=True)
+    #greedy timing
+    greedy_start = time.perf_counter()
+
+    greedy_won, moves, path = agent.evaluate_greedy(
+        args.max_steps, return_path=True
+    )
+
+    greedy_seconds = time.perf_counter() - greedy_start
+
     print(f'MC alone, exploration OFF: {"solved" if greedy_won else "not solved"} '
-          f'in {moves} moves (evaluation puzzle)')
+        f'in {moves} moves (evaluation puzzle); '
+        f'{greedy_seconds:.6f} sec')
     
     greedy_wins = 0
     tests = 100
