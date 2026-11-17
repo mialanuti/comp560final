@@ -63,7 +63,11 @@ def main():
     if args.puzzles.is_file():
         puzzle_files = [args.puzzles]
     else:
-        puzzle_files = sorted(args.puzzles.rglob("*.json"))
+        ## some puzzle files have no extension (like the 3x3s), so take those too
+        puzzle_files = []
+        for path in sorted(args.puzzles.rglob("*")):
+            if path.is_file() and path.suffix in (".json", ""):
+                puzzle_files.append(path)
 
     rows = []
     for path in puzzle_files:
