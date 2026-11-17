@@ -10,8 +10,7 @@ print("Booting up Flow Free solver... ")
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "classic_5x5.json"
 # puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "mania_6x6.json"
-puzzle_path = PROJECT_ROOT / "puzzles" / "3x3" / "test_3x3_2"
-# puzzle_path = PROJECT_ROOT / "puzzles" / "test_3x3.json"
+# puzzle_path = PROJECT_ROOT / "puzzles" / "test_11x11.json"
 
 
 ## load board
@@ -24,7 +23,6 @@ print(board.to_string())
 
 ## solve : DFS. returns a tuple that is the solution state or None.
 
-##todo
 def skip_perimeter_connections(state):
     matrix = [list(row) for row in state[0]]
     perims = []
@@ -40,8 +38,9 @@ def skip_perimeter_connections(state):
         perims.append(column)
 
 
-    # go around perimeter once each direction starting, dragging an endpoint until it hits obstacle or its other endpoint
+    # go around perimeter once starting, dragging an endpoint until it hits obstacle or its other endpoint
         # if other endpoint, then record that, continue
+        # note that start point might be between two endpoints, should go +1 through and keep curr and back through loops
     # add the matched endpoints according to the below rules
 
     W = len(perims)
@@ -58,43 +57,61 @@ def skip_perimeter_connections(state):
         [(0, y, 3) for y in range(H - 2, 0, -1)]
     )
 
-    # the only case where theres two options is if the same endpoint is the only two on the perimeter
+    # the only case where theres two options for a flow for a pair is if the same endpoint is the only two on the perimeter
     only = True
     connected = 0
     filled = 0
     state2 = copy.deepcopy(state[2])
     state3 = state[3].copy()
     stuck = False
+    back2 = [[] for _ in state[2]]
+    back3 = [[] for _ in state[2]]
+    start = None
+
 
     # runs a max of count + 1 times around the perimeter (+1 in case a match is straddling the start)
     for j in range(len(state[2]) + 1):
 
         # perims changes at the end of every lap, and the old start can now be a wall
         # (which made "reach start again" impossible), so pick the start fresh each lap
-        start = None
-        for rx, ry, ri in ring:
-            if perims[rx][ry] == 0:
-                start = [rx, ry]
-                i = ri
+        if(start != None) and (perims[start[0]][start[1]] == 0):
+                #old start still works
+                #clear back 2 except for if curr is a value
+                temp = []
+                if(curr != '.'):
+                    temp = back2[curr-1].copy()
+                back2 = [[] for _ in state[2]]
+                if(curr != '.'):
+                    back2[curr-1] = temp.copy()
+                back3 = [[] for _ in state[2]]
+        else: 
+            start = None
+            
+            for rx, ry, ri in ring:
+                if perims[rx][ry] == 0:
+                    start = [rx, ry]
+                    i = ri
+                    break
+
+            if start is None:
+                # border is full, leave it to DFS to solve rest
                 break
 
-        if start is None:
-            # border is full, leave it to DFS to solve rest
-            break
+            curr = '.'
+            back = []
+            back2 = [[] for _ in state[2]]
+            back3 = [[] for _ in state[2]]
 
         # begin one step behind start so the first move lands on it
         x = start[0] - dir[i][0]
         y = start[1] - dir[i][1]
 
-        curr = '.'
-        back = []
-        back2 = [[] for _ in state[2]]
-        back3 = [[] for _ in state[2]]
         connected = 0
         around = False
         steps = 0
         ref = None
         max_steps = 4 * W * H + 8      # safety net, a lap never needs this many
+        onceNoneConnected = False
 
         while not around:
             steps += 1
@@ -182,7 +199,7 @@ def skip_perimeter_connections(state):
             else:
                 # work backwards making them == curr and updating perims accordingly
                 for k in range(len(back2)):
-                    if len(back2[k]) > 0:
+                    if (len(back2[k]) > 0) and ((k+1) != curr):
                         if len(back3[k]) > 0:
                             # two possible routes between the endpoints. note that back[0] is start and back[last] is final clockwise
                             # only can know if one of the endpoints is one away from a corner, todo
@@ -201,22 +218,23 @@ def skip_perimeter_connections(state):
                             state3.add(k)  # actually unnecessary bc it would add them in check for win too, but doesn't hurt
 
                             # update flow endpoints to be adjacent in state2, one should be the second to last filled and one should be endpoint (last filled)
+                            # with new check for win, they should both be the endpoint so both last filled
                             last_filled_x = back2[k][len(back2[k])-1][0]
                             last_filled_y = back2[k][len(back2[k])-1][1]
                             state2[k][0] = [last_filled_x, last_filled_y]
-                            state2[k][1] = [
-                                back2[k][len(back2[k])-2][0],
-                                back2[k][len(back2[k])-2][1]
-                            ]
+                            state2[k][1] = [last_filled_x, last_filled_y]
 
                 if connected == 0:
-                    # if didn't connect anything
-                    return (
-                        board.get_tuple(matrix),
-                        state[1] + filled,
-                        state2,
-                        state3
-                    )
+                    # if didn't connect anything, twice in a row, should return
+                    if(onceNoneConnected):
+                        return (
+                            board.get_tuple(matrix),
+                            state[1] + filled,
+                            state2,
+                            state3
+                        )
+                    else: 
+                        onceNoneConnected = True
 
                 connected = 0
 
@@ -265,14 +283,17 @@ def dfs(board):
                 print("States explored:", states_explored)
                 print("Time:", round(time.time() - start_time, 2))
 
+            # not calling skip_perimeter_connections anymore, it can fill in paths that aren't in the real solution
+            # (smallest case is a 3x3) and then the puzzle can't be solved. could still use the perimeter idea to order moves
             currper = skip_perimeter_connections(curr)
+            #currper = curr
 
             if board.check_for_win(currper):
                 print("Total states:", states_explored)
                 print("Runtime:", time.time() - start_time)
                 return currper
 
-            for child in board.get_children(currper):
+            for child in board.get_smart_children(currper):
                 if get_state_key(child) not in visited:
                     stack.append(child)
 
