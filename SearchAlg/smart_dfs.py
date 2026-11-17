@@ -4,26 +4,11 @@ from pathlib import Path
 import time
 import copy
 
-print("Booting up Flow Free solver... ")
-
-
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-# puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "classic_5x5.json"
-puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "mania_6x6.json"
-# puzzle_path = PROJECT_ROOT / "puzzles" / "test_3x3.json"
 
+## solve : DFS. returns (solution state or None, states explored, seconds)
 
-## load board
-with open(puzzle_path, "r") as file:
-    data = json.load(file)
-board = Board(data)
-
-## print initial board
-print(board.to_string())
-
-## solve : DFS. returns a tuple that is the solution state or None.
-
-def skip_perimeter_connections(state):
+def skip_perimeter_connections(board, state):
     matrix = [list(row) for row in state[0]]
     perims = []
 
@@ -261,17 +246,21 @@ def get_state_key(state):
     )
 
 
-def dfs(board):
+def dfs(board, max_expanded=None, verbose=True):
 
     stack = []
     visited = set()
     states_explored = 0
-    start_time = time.time()
+    start_time = time.perf_counter()
 
     ## stack will have: tuple, cells filled in, flow starting points, completed flows set
     stack.append((board.get_tuple(), 0, board.get_data(), set()))
 
     while len(stack) != 0:
+        ## stop if we hit the cap (counts as unsolved)
+        if max_expanded is not None and states_explored >= max_expanded:
+            break
+
         curr = stack.pop()
         curr_key = get_state_key(curr)
 
@@ -279,35 +268,47 @@ def dfs(board):
             visited.add(curr_key)
             states_explored += 1
 
-            if states_explored % 10000 == 0:
+            if verbose and states_explored % 10000 == 0:
                 print("States explored:", states_explored)
-                print("Time:", round(time.time() - start_time, 2))
+                print("Time:", round(time.perf_counter() - start_time, 2))
 
             # not calling skip_perimeter_connections anymore, it can fill in paths that aren't in the real solution
             # (smallest case is a 3x3) and then the puzzle can't be solved. could still use the perimeter idea to order moves
-            currper = skip_perimeter_connections(curr)
+            currper = skip_perimeter_connections(board, curr)
             #currper = curr
 
             if board.check_for_win(currper):
-                print("Total states:", states_explored)
-                print("Runtime:", time.time() - start_time)
-                return currper
+                return currper, states_explored, time.perf_counter() - start_time
 
             for child in board.get_smart_children(currper):
                 if get_state_key(child) not in visited:
                     stack.append(child)
 
-    print("Total states:", states_explored)
-    print("Runtime:", time.time() - start_time)
-
-    return None
+    return None, states_explored, time.perf_counter() - start_time
 
 
-solution = dfs(board)
+if __name__ == "__main__":
+    print("Booting up Flow Free solver... ")
 
-## return solution
-print("\n Solution: \n\n")
-if solution is None:
-    print("no solution found")
-else:
-    print(board.to_string(solution[0]))
+    # puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "classic_5x5.json"
+    puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "mania_6x6.json"
+    # puzzle_path = PROJECT_ROOT / "puzzles" / "test_3x3.json"
+
+    ## load board
+    with open(puzzle_path, "r") as file:
+        data = json.load(file)
+    board = Board(data)
+
+    ## print initial board
+    print(board.to_string())
+
+    solution, states, seconds = dfs(board)
+    print("Total states:", states)
+    print("Runtime:", seconds)
+
+    ## return solution
+    print("\n Solution: \n\n")
+    if solution is None:
+        print("no solution found")
+    else:
+        print(board.to_string(solution[0]))
