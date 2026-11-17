@@ -283,14 +283,17 @@ def dfs(board):
                 print("States explored:", states_explored)
                 print("Time:", round(time.time() - start_time, 2))
 
-            currper = skip_perimeter_connections(curr)
+            # not calling skip_perimeter_connections anymore, it can fill in paths that aren't in the real solution
+            # (smallest case is a 3x3) and then the puzzle can't be solved. could still use the perimeter idea to order moves
+            # currper = skip_perimeter_connections(curr)
+            currper = curr
 
             if board.check_for_win(currper):
                 print("Total states:", states_explored)
                 print("Runtime:", time.time() - start_time)
                 return currper
 
-            for child in board.get_children(currper):
+            for child in board.get_smart_children(currper):
                 if get_state_key(child) not in visited:
                     stack.append(child)
 
