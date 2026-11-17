@@ -71,6 +71,10 @@ class Board:
             #need to check adjaceny instead tho
             this = False
 
+            # get_smart_children finishes a color by moving its end onto the other dot, so both ends are the same cell
+            if list(flows[i][0]) == list(flows[i][1]):
+                this = True
+
             for j in range(len(moves)):
                 fx = flows[i][0][0] + moves[j][0]
                 fy = flows[i][0][1] + moves[j][1]
@@ -133,6 +137,7 @@ class Board:
         return grid[:r] + (new_row,) + grid[r + 1:]
 
     #time complexity NOT great i fear
+    #need to make optimized version, that sorts by most optimal move
     def get_children(self, state):
         ##todo
         moves = [(0,1),(0,-1),(1,0),(-1,0)]
@@ -149,7 +154,6 @@ class Board:
                         if 0 <= nx and nx < self.width and 0 <= ny and ny < self.height:
                             if state[0][nx][ny] == '.' :
                                 #valid move
-                                #todo make new state, just that square is switched to i+1
                                 new = self.set_cell(state[0], nx, ny, (i+1))
 
                                 #edit flow, same flow but [i][k] = [og+moves][og+moves]
@@ -159,3 +163,78 @@ class Board:
                                 kids.append((new, state[1]+1, newflow, state[3].copy()))
 
         return kids
+
+    def count_options(self, grid, flows, i):
+        moves = [(0,1),(0,-1),(1,0),(-1,0)]
+        options = 0
+        for k in range(2):
+            x, y = flows[i][k]
+            for dx, dy in moves:
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < self.width and 0 <= ny < self.height and grid[nx][ny] == '.':
+                    options += 1
+        return options
+
+
+    def score(self, child, i):
+        grid, depth, flows, done = child
+        # if the move connects the dots => given highest score +inf
+        if i in done:
+            return float('inf')
+        (ax, ay), (bx, by) = flows[i]
+        dist = abs(ax - bx) + abs(ay - by)
+        options = self.count_options(grid, flows, i)
+        # calculate cost with manhattan distance + number of options of available
+        # sign reversed so that lowest cost = first to get popped off the stack
+        return -(self.W_DIST * dist + self.W_MOVES * options)
+
+
+    def get_smart_children(self, state):
+        # flows[i][0] is the end that moves, flows[i][1] stays on the other dot
+        # a color is finished when its moving end steps onto its other dot
+        # growing from one end only means we don't reach the same board in a bunch of different orders
+        moves = [(0,1),(0,-1),(1,0),(-1,0)]
+        grid, filled, flows, done = state
+
+        best = None
+        best_moves = None
+        for i in range(self.count):
+            if i in done:
+                continue
+            options = []
+            x, y = flows[i][0]
+            for dx, dy in moves:
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < self.width and 0 <= ny < self.height:
+                    if grid[nx][ny] == '.' or [nx, ny] == list(flows[i][1]):
+                        options.append((nx, ny))
+
+            # some color is stuck so this whole state is dead (h = infinity), no point searching under it
+            if len(options) == 0:
+                return []
+
+            # only branch on the color with the fewest moves (most constrained)
+            # if it has 1 move this is a forced move and we don't branch at all
+            if best is None or len(options) < len(best_moves):
+                best = i
+                best_moves = options
+
+        if best is None:
+            return []
+
+        smart_kids = []
+        for nx, ny in best_moves:
+            newflow = copy.deepcopy(flows)
+            newflow[best][0] = [nx, ny]
+            newdone = done.copy()
+            if [nx, ny] == list(flows[best][1]):
+                # stepped onto its own other dot, color is done and no new cell got filled
+                newdone.add(best)
+                smart_kids.append((grid, filled, newflow, newdone))
+            else:
+                new = self.set_cell(grid, nx, ny, (best+1))
+                smart_kids.append((new, filled+1, newflow, newdone))
+
+        # dfs pops from the end so finishing a color gets tried first
+        smart_kids.sort(key=lambda kid: len(kid[3]))
+        return smart_kids
