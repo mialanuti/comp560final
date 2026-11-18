@@ -1,0 +1,14 @@
+{
+    "description"   : "https://github.com/HoustonWeHaveABug/FlowFree/blob/master/puzzles/flowfree_example2.txt",
+    "count"  : 5,
+    "width"  : 6,
+    "height" : 6,
+    "data" : [
+        [[0,2],[2,0]],
+        [[1,1],[4,4]],
+        [[4,0],[1,4]],
+        [[5,0],[4,1]],
+        [[1,2],[2,5]]
+    ]
+
+}

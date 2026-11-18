@@ -1,0 +1,45 @@
+puzzle,file,size,method,result,solved,states,time_median,time_min,train_time_median
+"Custom 3x3, Level 1 - three rows",puzzles/3x3/test_3x3_1,3x3,smart dfs,solved,True,2,0.000203,0.000203,0
+"Custom 3x3, Level 1 - three rows",puzzles/3x3/test_3x3_1,3x3,smart dfs no edge,solved,True,5,8.9e-05,8.9e-05,0
+"Custom 3x3, Level 10 - hook and U (rotate 90 clockwise)",puzzles/3x3/test_3x3_10,3x3,smart dfs,solved,True,7,0.000375,0.000375,0
+"Custom 3x3, Level 10 - hook and U (rotate 90 clockwise)",puzzles/3x3/test_3x3_10,3x3,smart dfs no edge,solved,True,7,8e-05,8e-05,0
+"Custom 3x3, Level 2 - row and two Ls",puzzles/3x3/test_3x3_2,3x3,smart dfs,solved,True,2,0.00012,0.00012,0
+"Custom 3x3, Level 2 - row and two Ls",puzzles/3x3/test_3x3_2,3x3,smart dfs no edge,solved,True,6,8.9e-05,8.9e-05,0
+"Custom 3x3, Level 3 - hook and U",puzzles/3x3/test_3x3_3,3x3,smart dfs,solved,True,2,9.3e-05,9.3e-05,0
+"Custom 3x3, Level 3 - hook and U",puzzles/3x3/test_3x3_3,3x3,smart dfs no edge,solved,True,7,7.7e-05,7.7e-05,0
+"Custom 3x3, Level 4 - three rows (flip diagonal)",puzzles/3x3/test_3x3_4,3x3,smart dfs,solved,True,2,0.000118,0.000118,0
+"Custom 3x3, Level 4 - three rows (flip diagonal)",puzzles/3x3/test_3x3_4,3x3,smart dfs no edge,solved,True,5,0.000283,0.000283,0
+"Custom 3x3, Level 5 - row and two Ls (mirror left-right)",puzzles/3x3/test_3x3_5,3x3,smart dfs,solved,True,2,0.000119,0.000119,0
+"Custom 3x3, Level 5 - row and two Ls (mirror left-right)",puzzles/3x3/test_3x3_5,3x3,smart dfs no edge,solved,True,6,9.1e-05,9.1e-05,0
+"Custom 3x3, Level 6 - row and two Ls (mirror top-bottom)",puzzles/3x3/test_3x3_6,3x3,smart dfs,solved,True,2,0.000119,0.000119,0
+"Custom 3x3, Level 6 - row and two Ls (mirror top-bottom)",puzzles/3x3/test_3x3_6,3x3,smart dfs no edge,solved,True,6,8.8e-05,8.8e-05,0
+"Custom 3x3, Level 7 - row and two Ls (rotate 90 clockwise)",puzzles/3x3/test_3x3_7,3x3,smart dfs,solved,True,2,0.00012,0.00012,0
+"Custom 3x3, Level 7 - row and two Ls (rotate 90 clockwise)",puzzles/3x3/test_3x3_7,3x3,smart dfs no edge,solved,True,6,8.7e-05,8.7e-05,0
+"Custom 3x3, Level 8 - hook and U (mirror left-right)",puzzles/3x3/test_3x3_8,3x3,smart dfs,solved,True,7,0.000366,0.000366,0
+"Custom 3x3, Level 8 - hook and U (mirror left-right)",puzzles/3x3/test_3x3_8,3x3,smart dfs no edge,solved,True,7,7.6e-05,7.6e-05,0
+"Custom 3x3, Level 9 - hook and U (rotate 180)",puzzles/3x3/test_3x3_9,3x3,smart dfs,solved,True,7,0.000357,0.000357,0
+"Custom 3x3, Level 9 - hook and U (rotate 180)",puzzles/3x3/test_3x3_9,3x3,smart dfs no edge,solved,True,7,7.7e-05,7.7e-05,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 1",puzzles/OfficialFlowFree/classic_5x5.json,5x5,smart dfs,solved,True,5,0.000617,0.000617,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 1",puzzles/OfficialFlowFree/classic_5x5.json,5x5,smart dfs no edge,solved,True,20,0.000549,0.000549,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 1",puzzles/OfficialFlowFree/classic_5x5_level1.json,5x5,smart dfs,solved,True,5,0.000556,0.000556,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 1",puzzles/OfficialFlowFree/classic_5x5_level1.json,5x5,smart dfs no edge,solved,True,20,0.000476,0.000476,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 10",puzzles/OfficialFlowFree/classic_5x5_level10.json,5x5,smart dfs,solved,True,11,0.001099,0.001099,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 10",puzzles/OfficialFlowFree/classic_5x5_level10.json,5x5,smart dfs no edge,solved,True,44,0.001003,0.001003,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 2",puzzles/OfficialFlowFree/classic_5x5_level2.json,5x5,smart dfs,solved,True,8,0.000858,0.000858,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 2",puzzles/OfficialFlowFree/classic_5x5_level2.json,5x5,smart dfs no edge,solved,True,20,0.000451,0.000451,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 3",puzzles/OfficialFlowFree/classic_5x5_level3.json,5x5,smart dfs,solved,True,4,0.000453,0.000453,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 3",puzzles/OfficialFlowFree/classic_5x5_level3.json,5x5,smart dfs no edge,solved,True,19,0.0005,0.0005,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 4",puzzles/OfficialFlowFree/classic_5x5_level4.json,5x5,smart dfs,solved,True,9,0.000985,0.000985,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 4",puzzles/OfficialFlowFree/classic_5x5_level4.json,5x5,smart dfs no edge,solved,True,20,0.000493,0.000493,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 5",puzzles/OfficialFlowFree/classic_5x5_level5.json,5x5,smart dfs,solved,True,5,0.000551,0.000551,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 5",puzzles/OfficialFlowFree/classic_5x5_level5.json,5x5,smart dfs no edge,solved,True,21,0.000458,0.000458,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 6",puzzles/OfficialFlowFree/classic_5x5_level6.json,5x5,smart dfs,solved,True,16,0.001764,0.001764,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 6",puzzles/OfficialFlowFree/classic_5x5_level6.json,5x5,smart dfs no edge,solved,True,20,0.000382,0.000382,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 7",puzzles/OfficialFlowFree/classic_5x5_level7.json,5x5,smart dfs,solved,True,5,0.000519,0.000519,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 7",puzzles/OfficialFlowFree/classic_5x5_level7.json,5x5,smart dfs no edge,solved,True,20,0.000426,0.000426,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 8",puzzles/OfficialFlowFree/classic_5x5_level8.json,5x5,smart dfs,solved,True,5,0.000555,0.000555,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 8",puzzles/OfficialFlowFree/classic_5x5_level8.json,5x5,smart dfs no edge,solved,True,19,0.000467,0.000467,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 9",puzzles/OfficialFlowFree/classic_5x5_level9.json,5x5,smart dfs,solved,True,5,0.000503,0.000503,0
+"Official Flow Free Classic Pack 5x5 - easy, Level 9",puzzles/OfficialFlowFree/classic_5x5_level9.json,5x5,smart dfs no edge,solved,True,19,0.000393,0.000393,0
+"Official Flow Free 6x6 Mania, Level 107",puzzles/OfficialFlowFree/mania_6x6.json,6x6,smart dfs,solved,True,1234,0.187634,0.187634,0
+"Official Flow Free 6x6 Mania, Level 107",puzzles/OfficialFlowFree/mania_6x6.json,6x6,smart dfs no edge,solved,True,1948,0.051722,0.051722,0
