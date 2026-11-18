@@ -29,6 +29,13 @@ def run_smart(data, args):
     return solution is not None, states, seconds, 0
 
 
+def run_smart_no_edge(data, args):
+    ## same as smart dfs but without skip_perimeter_connections
+    board = Board(data)
+    solution, states, seconds = smart_dfs.dfs(board, args.max_expanded, verbose=False, use_perimeter=False)
+    return solution is not None, states, seconds, 0
+
+
 def run_rl_dfs(data, args):
     board = Board(data)
     ## training time is kept separate from search time
@@ -43,6 +50,7 @@ def run_rl_dfs(data, args):
 METHODS = {
     "naive dfs": run_naive,
     "smart dfs": run_smart,
+    "smart dfs no edge": run_smart_no_edge,
     "rl guided dfs": run_rl_dfs,
 }
 
@@ -69,6 +77,13 @@ def main():
             if path.is_file() and path.suffix in (".json", ""):
                 puzzle_files.append(path)
 
+    ## write each row as soon as it's done so a long run doesn't lose everything if it crashes
+    fields = ["puzzle", "file", "size", "method", "result", "solved", "states",
+              "time_median", "time_min", "train_time_median"]
+    out_file = open(args.out, "w", newline="")
+    writer = csv.DictWriter(out_file, fieldnames=fields)
+    writer.writeheader()
+
     rows = []
     for path in puzzle_files:
         with open(path, "r") as file:
@@ -84,11 +99,21 @@ def main():
                 times.append(seconds)
                 train_times.append(train_seconds)
 
+            ## "hit cap" = stopped at max expanded, "no solution" = searched everything and found nothing
+            ## every real puzzle has a solution, so "no solution" means the method got it wrong
+            if solved:
+                result = "solved"
+            elif states >= args.max_expanded:
+                result = "hit cap"
+            else:
+                result = "no solution"
+
             row = {
                 "puzzle": data["description"],
                 "file": path.relative_to(PROJECT_ROOT) if path.is_relative_to(PROJECT_ROOT) else path,
                 "size": size,
                 "method": method,
+                "result": result,
                 "solved": solved,
                 "states": states,
                 "time_median": round(statistics.median(times), 6),
@@ -96,14 +121,12 @@ def main():
                 "train_time_median": round(statistics.median(train_times), 6),
             }
             rows.append(row)
-            print(row["puzzle"], "|", method, "|", "solved" if solved else "NOT solved",
+            writer.writerow(row)
+            out_file.flush()
+            print(row["puzzle"], "|", method, "|", result,
                   "|", states, "states |", row["time_median"], "sec")
 
-    ## save csv
-    with open(args.out, "w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=list(rows[0].keys()))
-        writer.writeheader()
-        writer.writerows(rows)
+    out_file.close()
     print("\nsaved", len(rows), "rows to", args.out)
 
 

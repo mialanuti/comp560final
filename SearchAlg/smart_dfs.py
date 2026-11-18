@@ -246,7 +246,7 @@ def get_state_key(state):
     )
 
 
-def dfs(board, max_expanded=None, verbose=True):
+def dfs(board, max_expanded=None, verbose=True, use_perimeter=True):
 
     stack = []
     visited = set()
@@ -272,10 +272,11 @@ def dfs(board, max_expanded=None, verbose=True):
                 print("States explored:", states_explored)
                 print("Time:", round(time.perf_counter() - start_time, 2))
 
-            # not calling skip_perimeter_connections anymore, it can fill in paths that aren't in the real solution
-            # (smallest case is a 3x3) and then the puzzle can't be solved. could still use the perimeter idea to order moves
-            currper = skip_perimeter_connections(board, curr)
-            #currper = curr
+            # use_perimeter=False skips the perimeter step so we can compare with and without it
+            if use_perimeter:
+                currper = skip_perimeter_connections(board, curr)
+            else:
+                currper = curr
 
             if board.check_for_win(currper):
                 return currper, states_explored, time.perf_counter() - start_time
