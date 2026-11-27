@@ -7,7 +7,8 @@ print("Booting up Flow Free solver... ")
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "classic_5x5.json"
+puzzle_path = PROJECT_ROOT / "puzzles" / "OfficialFlowFree" / "classic_5x5_level10.json"
+# puzzle_path = PROJECT_ROOT / "puzzles" / "test_3x3.json"
 
 ## load board
 with open(puzzle_path, "r") as file:
@@ -39,9 +40,13 @@ def dfs(board):
             if states_explored % 10000 == 0:
                 print("States explored:", states_explored)
                 print("Time:", round(time.time() - start_time, 2))
+
+            
+            if(states_explored >= 100000):
+                return None
             
             visited.add(curr[0])
-            if board.check_for_win(curr):
+            if board.naive_check_for_win(curr):
                 print("Total states:", states_explored)
                 print("Runtime:", time.time() - start_time)
                 return curr
