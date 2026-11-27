@@ -136,7 +136,8 @@ def skip_perimeter_connections(state):
         #heading i: 0=N, 1=E, 2=S, 3=W
         i = 1
 
-        # begin one step west of start so the first move lands on it
+        # begin one step behind start so the first move lands on it
+        #todo start is in corner w left and top blocked, if down an option try. else right? but then it skips start hmm
         x = start[0] + moves[i][3][0]
         y = start[1] + moves[i][3][1]
         
@@ -164,19 +165,19 @@ def skip_perimeter_connections(state):
             #MOVEMENT: move one square and update heading
             if (oob(x+moves[i][1][0],y+moves[i][1][1]) or (perims[x+moves[i][1][0]][y+moves[i][1][1]] == 1)):
                 #wall on left, still following wall
-                if (not oob(x+moves[i][2][0],y+moves[i][2][1]) and perims[x+moves[i][2][0]][y+moves[i][2][1]] == 0):
+                if ((not oob(x+moves[i][2][0],y+moves[i][2][1])) and perims[x+moves[i][2][0]][y+moves[i][2][1]] == 0):
                     #Can move forwards, do that.
                     x += moves[i][2][0]
                     y += moves[i][2][1]
                     #heading i stays same
-                elif (not oob(x+moves[i][0][0],y+moves[i][0][1]) and perims[x+moves[i][0][0]][y+moves[i][0][1]] == 0):
+                elif ((not oob(x+moves[i][0][0],y+moves[i][0][1])) and perims[x+moves[i][0][0]][y+moves[i][0][1]] == 0):
                     #Can't move forwards but can move right, do that.
                     x += moves[i][0][0]
                     y += moves[i][0][1]
                     i += 1
                     if(i > 3):
                         i = 0
-                elif (not oob(x+moves[i][3][0],y+moves[i][3][1]) and perims[x+moves[i][3][0]][y+moves[i][3][1]] == 0):
+                elif ((not oob(x+moves[i][3][0],y+moves[i][3][1])) and perims[x+moves[i][3][0]][y+moves[i][3][1]] == 0):
                     #Can't move right or forwards but can move backwards, do that
                     x += moves[i][3][0]
                     y += moves[i][3][1]
@@ -210,10 +211,11 @@ def skip_perimeter_connections(state):
                     #at an endpoint, so we set start here.
                     initx = x
                     inity = y
+                    initi = i
                 elif (start[0] == x and start[1] == y and steps > 1):
                     #back around without an endpoint, so return
                     around = True
-            elif (initx == x and inity==y and steps > 1):
+            elif (initx == x and inity==y and initi==i and steps > 1):
                 #at start
                 around = True
 
