@@ -1,0 +1,165 @@
+\documentclass{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{xurl}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% Official ICML 2022 style; [accepted] shows author names and removes line numbers
+\usepackage[accepted]{icml2022}
+
+\icmltitlerunning{Solving Flow Free with Search and Reinforcement Learning}
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{Solving Flow Free: Comparing Uninformed Search, Heuristic Search,\\
+           and Monte-Carlo Reinforcement Learning}
+
+\begin{icmlauthorlist}
+\icmlauthor{Mia Lanuti (PID 730748400)}{}
+\icmlauthor{Neha Bharadwaj (PID 730645945)}{}
+\icmlauthor{Luisa Tanure (PID 730712609)}{}
+\icmlauthor{Maya Sivakumar (PID 730688079)}{}
+\end{icmlauthorlist}
+
+\vskip 0.3in
+]
+% Re-apply running head (newer fancyhdr versions scope it inside \twocolumn[...])
+\makeatletter\chead{\small\bf\@icmltitlerunning}\makeatother
+
+\begin{abstract}
+Flow Free is a popular puzzle game in which matching colors must be joined by non-crossing paths that together fill the board; formally it is Zig-Zag Numberlink, an NP-complete problem. We compare three solvers on puzzles from the official game: a naive depth-first search (DFS), a ``smart'' DFS that fills forced perimeter connections and expands the most constrained flow first, and a Monte-Carlo reinforcement learning agent whose learned values guide greedy and DFS search. Smart DFS solved every 3x3 and 5x5 puzzle tested in under a millisecond on average and also solved a 6x6 puzzle that naive DFS could not. Naive DFS solved half of the 5x5 puzzles. RL-guided DFS solved 80\% of the 5x5 benchmark puzzles, and both RL-guided methods solved 70\% of a separate set of unseen puzzles.
+\end{abstract}
+
+\section{Problem and Motivation}
+
+Flow Free is a common mobile phone game played by many across the world. The objective of the game is to connect matching colors with a continuous line known as a Flow. All colors on the board must be paired, and the Flows must cover the entire board for the puzzle to be solved. However, Flows cannot overlap or cross with each other. The difficulty of the puzzles increases as the number of colors increases, as well as the size of the board. The easiest level of puzzles start from a 5x5 board and range up to 10x10 boards. Figure~\ref{fig:board} shows an example puzzle and its solution.
+
+\begin{figure}[t]
+\vskip 0.1in
+\begin{center}
+\begin{minipage}{0.47\columnwidth}\centering
+\includegraphics[width=\linewidth]{board_unsolved.jpg}\\[2pt]
+{\small (a) Unsolved}
+\end{minipage}\hfill
+\begin{minipage}{0.47\columnwidth}\centering
+\includegraphics[width=\linewidth]{board_solved.jpg}\\[2pt]
+{\small (b) Solved}
+\end{minipage}
+\caption{A 6x6 Flow Free puzzle. (a) The starting board, showing the paired colored endpoints. (b) A solution in which every pair is joined by a non-crossing Flow and every cell is filled. Screenshots from the Flow Free game (Big Duck Games).}
+\label{fig:board}
+\end{center}
+\vskip -0.2in
+\end{figure}
+
+
+The problem presented by Flow Free is also known as Zig-Zag Numberlink, formally defined as making $t$ terminal pairs in an $m \times n$ grid be connected by $t$ vertex-disjoint paths that cover all the vertices of the grid \citep{adcock2014}. This problem was proven NP-complete through reduction from 3-SAT. The hardness of Flow Free presents a challenge in the time it takes for a search algorithm to run. A path's choice early on can only be ruled out by a conflict that appears several choices later. Without effective pruning, finding a solution can take much longer than expected. Thus, our approach entailed finding several potential algorithms and approaches that exploit the logical structure of Flow Free puzzles, using the same deductions human players use to make their moves.
+
+\section{Previous Work}
+
+The problem of creating an algorithm that can solve Flow Free has been approached in the past. Most previous solutions use some form of Depth-First Search (DFS) because every solution sits at the same depth. By only storing the current path, it saves memory compared to performing Breadth-First Search (BFS), and BFS often explores every partial board before arriving at a complete one while DFS arrives at the solution much quicker. The greatest weakness of DFS, however, is that if the first few choices are incorrect, a lot of time is spent exploring a subtree that does not have a solution. Consequently, runtimes can range from seconds to minutes or even hours. This runtime problem is where solutions diverge in how they optimize.
+
+One way solutions chose to improve runtime was by ordering the flows chosen to extend on each choice. One solver chose to order by the number of free moves available (least to greatest) at the start of a puzzle with an empty board, which allows for the pairs with less freedom to be solved first with less difficulty \citep{baradol}. However, the method often misses empty cells that no flow can reach, often only noting the problem when all the pairs have been connected. An alteration from this ordering method would be ordering the pairs by number of free moves but recalculating the value at each step \citep{oyerinde2021}. This means heads with only one move available get extended immediately, costing no branching.
+
+The second main way solvers improve runtime is through early pruning. By removing poor subtrees early on, much time is saved from going down branches that do not lead to solutions. One way this has been done is by checking that the endpoints of unsolved colors share an empty region. States that do not have this for any color can be pruned \citep{baradol}. Another solution adds to this approach by checking the endpoints and also checking that the flows can cover the whole board \citep{goldman}. Both of these pruning methods theoretically lead to a smaller tree, but the cost of a single node is increased, which may lead to only minimal improvement in runtime. By exploring these various methods, we worked towards building an algorithm that took the best of this past work and attempted to circumvent the problems.
+
+\section{Our Approach}
+
+Because the problem is NP-complete, we did not seek a polynomial-time algorithm. Instead, we aimed to reduce search effort in practice. We decided to use a couple of unique approaches, and compare the results on real puzzles from the official game. As a baseline control, we created a simple uninformed DFS. Simple DFS provides a reasonable baseline, since the depth of the solution is limited by the number of squares when filling one square is a transition to a child state. However, the number of states increases rapidly with board size, reaching millions on larger puzzles. So, we worked to improve the runtime of this simple DFS solution using logic and a heuristic-based expansion strategy. The details of how this was implemented are outlined below. Finally, we also decided to try a Monte-Carlo Reinforcement Learning approach, which would use learned rewards from solving given puzzles to determine the best policy. The results of this were used to inform another variation of the DFS search, and also a greedy search, which could then be tested on puzzles not included in the training set.
+
+\section{Experiments and Evaluation}
+
+\subsection{Baseline: Naive DFS}
+
+The control was a simple DFS, including a visited set and a recursive function that pops a child off of a stack and explores its neighbors. In this way, it fills the board entirely, checks if it is a solution, and then backs up from there. The most time-consuming parts of this are the vast number of states and the function to get the children of a state. Our implementation was $O(N^2 + N(R+C))$, where $N$ is the number of flows, $R$ is the number of rows and $C$ is the number of columns. Changing a cell in a tuple is $O(R+C)$, but this gives us the benefit of $O(1)$ lookup of the tuple in the visited set.
+
+This method was successful on 3x3 puzzles with an average time of 0.0002 seconds, but when increased to just 5x5 (the minimum size puzzle on the Flow Free app), the success rate dropped to 50\% and the average time increased to 10 seconds. It also failed to solve the 6x6 benchmark puzzle within the state limit. The boards that failed might have succeeded with more time but were stopped after exploring 200{,}000 states.
+
+\subsection{Smart DFS}
+
+To improve upon this DFS in what we aptly called ``smart DFS'', we added a function to automatically fill in perimeter connections, and a heuristic-based children retrieval function so that the most promising nodes were expanded first. For this discussion, let \emph{perimeter} refer to any completed flows and beyond the edges of the board. In Flow Free, because all squares must be filled in, if two endpoints lie directly inside the perimeter they must be connected along the perimeter, because connecting them otherwise would leave empty squares stranded. There are a couple of considerations that had to be carefully implemented in this algorithm, including that backtracking in a one-wide corridor cannot be part of a valid flow, and that two endpoints being the only thing on the edge of the perimeter could have either of the two directions of connection and therefore cannot be assumed to fill in. One other edge case was if a flow had to go away from the perimeter and back to fill extra squares. While this case was found in AI-generated test boards, it is not a case in official Flow Free games. However, by running smart DFS without the perimeter pruning function if the perimeter-pruning smart DFS resulted in failure, we could keep algorithmic completeness.
+
+The smart DFS also used a heuristic to prioritize which nodes to expand first. It selected the unfinished flow with the fewest available moves remaining to minimize branching, as well as prioritizing moves that complete a flow. It also recognized that if an uncompleted flow had zero possible moves, that state and its children could be entirely pruned because no solution is possible from that branch. To avoid duplicate board configurations from different move orders, it forced flows to grow from only one endpoint.
+
+The smart DFS was the most successful method within the scope of this experiment. For 3x3 and 5x5 puzzles, it was able to solve them with a 100\% success rate with an average time of 0.00017 and 0.00077 seconds respectively. This was a much more scalable strategy: smart DFS also solved the official 6x6 puzzle in our benchmark, which naive DFS could not solve within the state limit. However, even this method failed when scaled up to an 11x11 puzzle, showing that further work should be done to develop these methods.
+
+\subsection{Monte-Carlo Reinforcement Learning}
+
+Our final method was a Monte-Carlo Reinforcement Learning approach, a reinforcement learning technique in which an agent learns the expected value of its actions by completing episodes and evaluating the rewards received throughout each episode. The agent uses its previous experiences to inform future decisions rather than relying entirely on predetermined search strategies. Two files were created: \texttt{rl\_mult\_puzzle\_agent.py} and \texttt{run\_rl\_mult\_puzzle.py}. The first holds the logic for our program, and the second is the running agent and parser file. The \texttt{MonteCarloAgent} class holds the initialization of the agent, the training, and the greedy evaluation.
+
+The MC agent begins by choosing moves that are completely random, as it does not have any learned data, so it begins with an epsilon value of 1.0, meaning that its actions are selected randomly. As training progresses, the agent can increasingly exploit its learned action values rather than relying solely on exploration. The agent trains over 9000 episodes, with 1000 per puzzle. Training across multiple puzzles is intended to encourage the agent to learn generalizable strategies rather than memorize the solution to a particular puzzle. The RL implementation also incorporates methods from the original DFS class to reuse existing puzzle mechanics and move-validation logic.
+
+Following training, we evaluated two approaches that utilized the agent's learned information: RL-guided greedy search and RL-guided depth-first search (DFS). The greedy approach prioritizes moves based on their learned action values, while RL-guided DFS uses these values to determine the order in which possible moves are explored while retaining the ability to backtrack. Both approaches were evaluated on ten 5x5 puzzles from the Classic Flow Free level pack. The greedy approach was limited to 100 attempts per puzzle, while RL-guided DFS was limited to 100{,}000 expanded states. Both approaches successfully solved seven of the ten puzzles, achieving a success rate of 70\%, with neither approach solving Levels 1, 4, or 6.
+
+Among the successfully solved puzzles, RL-guided greedy search achieved an average execution time of approximately 0.040 seconds, while RL-guided DFS achieved an average execution time of approximately 0.033 seconds and expanded between 16 and 18 states per puzzle. Despite having the ability to backtrack, RL-guided DFS did not improve the overall success rate compared to the greedy approach. These results suggest that the agent learned useful strategies for solving several puzzles efficiently, but its learned action values were not sufficient to consistently guide either approach toward a solution within the imposed search limits. Additionally, although the execution times were relatively low, these measurements do not account for the computational cost of the initial training process, which is an important consideration when comparing reinforcement learning against traditional search algorithms.
+
+\subsection{Summary of Results}
+
+Table~\ref{tab:results} summarizes average solve time and success rate for each method on 3x3 and 5x5 puzzles.
+
+\begin{table}[ht]
+\caption{Average solve time (seconds) and success rate for each method on 3x3 puzzles and on the 10 official 5x5 puzzles in our scripted benchmark.}
+\label{tab:results}
+\vskip 0.05in
+\begin{center}
+\begin{small}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{3x3} & \multicolumn{2}{c}{5x5} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & \begin{tabular}[b]{@{}c@{}}Average\\time (s)\end{tabular} & \begin{tabular}[b]{@{}c@{}}Success\\rate\end{tabular} & \begin{tabular}[b]{@{}c@{}}Average\\time (s)\end{tabular} & \begin{tabular}[b]{@{}c@{}}Success\\rate\end{tabular} \\
+\midrule
+Naive DFS & 0.0002  & 100\% & 9.95274 & 50\% \\
+Smart DFS & 0.00017 & 100\% & 0.00077 & 100\% \\
+RL-guided DFS & 0.00023 & 100\% & 3.49546 & 80\% \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+\section{Conclusion}
+
+Our goal was to solve Flow Free puzzles efficiently despite the problem being NP-complete. Smart DFS solved every 3x3 and 5x5 benchmark input, averaging under a millisecond at both sizes. Naive DFS solved only 5 of the 10 5x5 inputs within the 200{,}000-state limit. Both used DFS, but smart DFS generated fewer children. It extended the flow with the fewest legal moves, often leaving just one choice. Growing each flow from one end avoided duplicate move orders, and a flow with no legal moves let us prune the whole branch.
+
+The perimeter rule further reduced the search, but some solutions required a flow to leave the wall and return. Preserving completeness means proving the wall route is forced or allowing DFS to try alternatives. RL-guided DFS solved eight of the ten 5x5 puzzles in the scripted benchmark. In a separate evaluation on ten unseen 5x5 puzzles, both RL-guided methods solved seven. At this scale, smart DFS performed best and required no training. Solving boards 9x9 and larger reliably remains an open challenge for our approach.
+
+\section{Limitations and Potential for Future Work}
+
+Our scripted benchmark included only 10 official 5x5 inputs, plus a single 6x6 input used to test the DFS solvers. Runs that reached the state cap counted as failures, though some might have finished with more time. The scripted averages include those failures, while the unseen-puzzle averages cover successful runs only. All timings came from Python on one laptop and exclude RL training. States expanded therefore give a better comparison of search effort. We trained the agent on nine 5x5 puzzles, and its board-specific values may transfer poorly to other sizes.
+
+The automatic perimeter rule ruled out solutions on six of 52 benchmark inputs, all generated 7x7 or 8x8 boards. Trying the wall route first and allowing backtracking avoided those errors at some cost in speed. For larger boards, we could use the connectivity checks from previous work to prune states with unreachable cells, empty regions cut off from unfinished flows, or disconnected endpoints. Testing on more official levels and hundreds of unique-solution puzzles per size from the HoustonWeHaveABug generator would show whether the smaller search tree justifies the cost per state. We could also train a model to order moves using endpoint distance, free neighbors, and wall contact, then compare it with smart DFS and greedy best-first search by measuring their effective branching factors.
+
+\begin{thebibliography}{4}
+\bibitem[Adcock et~al.(2014)]{adcock2014}
+Adcock, A., Demaine, E.~D., Demaine, M.~L., O'Brien, M.~P., Reidl, F., S\'anchez~Villaamil, F., and Sullivan, B.~D.
+\newblock Zig-zag numberlink is {NP}-complete.
+\newblock \emph{Journal of Information Processing}, 23(3):239--245, 2015. arXiv:1410.5845, 2014.
+
+\bibitem[Baradol(n.d.)]{baradol}
+Baradol, R.
+\newblock Solving {Flow Free} with algorithms.
+\newblock \emph{Medium}, n.d.
+\newblock \url{https://medium.com/@rahul.baradol.14/solving-flow-free-with-algorithms-5c460bc94fa1}.
+
+\bibitem[Goldman(n.d.)]{goldman}
+Goldman, S.
+\newblock {FlowSolver}.
+\newblock GitHub repository, n.d.
+\newblock \url{https://github.com/samgoldman/FlowSolver}.
+
+\bibitem[Oyerinde \& Mulu(2021)]{oyerinde2021}
+Oyerinde, D. and Mulu, K.
+\newblock Flow {Free} solver.
+\newblock Course report, COMS 4995, Columbia University, 2021.
+\newblock \url{https://www.cs.columbia.edu/~sedwards/classes/2021/4995-fall/reports/ParallelFlow.pdf}.
+\end{thebibliography}
+
+\end{document}
