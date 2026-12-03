@@ -51,9 +51,6 @@ def skip_perimeter_connections(state):
         [[0,-1], [0,1],  [-1,0], [1,0]],
     ]
 
-    # the only case where theres two options for a flow for a pair is if the same endpoint is the only two on the perimeter
-    only = True
-    connected = 0
     filled = 0
     state2 = copy.deepcopy(state[2])
     state3 = state[3].copy()
@@ -65,6 +62,7 @@ def skip_perimeter_connections(state):
     inity = None
 
     onceNoneConnected = False
+    #todo this is temp fix take out
 
 
     # runs a max of count + 1 times around the perimeter (+1 in case a match is straddling the start)
@@ -219,8 +217,8 @@ def skip_perimeter_connections(state):
                 #at start
                 around = True
 
-            #if not around: #used to be if not around but i think this processing should happen every time? or does this cause init to be processed twice?
-            if True:
+            if not around: #used to be if not around but i think this processing should happen every time? or does this cause init to be processed twice?
+            #if True:
                 if curr == '.' and matrix[x][y] != '.':
                     if (
                         (x == state[2][matrix[x][y]-1][0][0] and
@@ -276,8 +274,8 @@ def skip_perimeter_connections(state):
                     if curr != '.':
                         back.append([x, y])
 
-            # else: used to be else but replaced after change on line 217 w/ no if not around
-            if around:
+            else: # used to be else but replaced after change on line 217 w/ no if not around
+            #if around:
                 #LAP COMPLETED
                 # work backwards making them == curr and updating perims accordingly
                 for k in range(len(back2)):
@@ -300,10 +298,6 @@ def skip_perimeter_connections(state):
                             state3.add(k)  # actually unnecessary bc it would add them in check for win too, but doesn't hurt
                             changed = True
                             onceNoneConnected = False
-
-                            #todo delete this just for debugging
-                            print("perims filled: ")
-                            print(k+1)
 
                             # update flow endpoints to be adjacent in state2, one should be the second to last filled and one should be endpoint (last filled)
                             # with new check for win, they should both be the endpoint so both last filled
