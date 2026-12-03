@@ -1,6 +1,6 @@
 # Flow Free Solver
 
-COMP 560 final project by Mia Lanuti (PID 730748400), Neha Bharadwaj (PID 730645945), Luisa Tanure (PID 730712609), and Maya Sivakumar (PID 730688079).
+COMP 560 final project by Mia Lanuti, Neha Bharadwaj, Luisa Tanure, and Maya Sivakumar.
 
 This project contains a playable Flow Free interface, naive and smart depth-first search (DFS) solvers, and a Monte Carlo reinforcement-learning (RL) solver.
 
